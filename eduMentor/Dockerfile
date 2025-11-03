@@ -10,15 +10,16 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
 # Copiar el archivo .csproj desde la carpeta eduMentor
-COPY ["eduMentor/eduMentor.csproj", "./"]
+COPY ["eduMentor/eduMentor.csproj", "eduMentor/"]
 
 # Restaurar dependencias
-RUN dotnet restore "eduMentor.csproj"
+RUN dotnet restore "eduMentor/eduMentor.csproj"
 
 # Copiar todo el código fuente
-COPY eduMentor/. .
+COPY . .
 
 # Compilar el proyecto
+WORKDIR "/src/eduMentor"
 RUN dotnet build "eduMentor.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # Publicar la aplicación
