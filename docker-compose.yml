@@ -1,0 +1,63 @@
+﻿version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres_eduMentor
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: eduMentorDB
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - edumentor-network
+
+  edumentor:
+    build:
+      context: .
+      dockerfile: eduMentor/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+    image: edumentor:latest
+    container_name: edumentor_web
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=eduMentorDB;Username=postgres;Password=123456
+      - DOTNET_PRINT_TELEMETRY_MESSAGE=false
+    expose:                      
+      - "8080"
+    networks:
+      - edumentor-network
+
+  nginx:
+    image: nginx:1.25
+    container_name: nginx_proxy
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+        - ./nginx:/etc/nginx/conf.d:ro
+    depends_on:
+      - edumentor
+    networks:
+      - edumentor-network
+
+volumes:
+  postgres_data:
+
+networks:
+  edumentor-network:
+    driver: bridge
